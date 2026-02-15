@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Swift – Flow V4</title>
+  <style>
+    :root {
+      --bg-main:        #1A1A1A;
+      --bg-dark:        #1F1F1F;
+      --bg-panel:       #2A2A2A;
+      --border:         #3A3A3A;
+      --accent:         #CC785C;
+      --text-primary:   #E0E0E0;
+      --text-secondary: #B0B0B0;
+      --text-muted:     #707070;
+      --green:          #10A37F;
+      --red:            #FF7B72;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg-main);
+      color: var(--text-primary);
+      height: 100vh;
+      overflow: hidden;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .window {
+      height: 100vh;
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 40px rgba(0,0,0,0.6);
+    }
+
+    /* Title Bar */
+    .titlebar {
+      height: 40px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px 0 16px;
+      -webkit-app-region: drag;
+      user-select: none;
+    }
+
+    .title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #E0E0E0;
+    }
+
+    .window-controls {
+      display: flex;
+      gap: 8px;
+      -webkit-app-region: no-drag;
+    }
+
+    .btn-window {
+      width: 40px;
+      height: 30px;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 16px;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: all 0.13s;
+    }
+
+    .btn-window:hover {
+      background: rgba(255,255,255,0.08);
+    }
+
+    .btn-window.close:hover {
+      background: #E81123;
+      color: white;
+    }
+
+    /* Main layout */
+    .main {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      width: 280px;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .island {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin: 8px;
+    }
+
+    .scripts-header {
+      background: var(--accent);
+      color: white;
+      font-size: 12px;
+      font-weight: bold;
+      text-align: center;
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+
+    .script-item {
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin: 6px 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .script-item:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      transform: scale(1.02);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    /* Editor area */
+    .editor-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 8px;
+    }
+
+    .tab-bar {
+      display: flex;
+      margin-bottom: 8px;
+    }
+
+    .tab {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px 10px 0 0;
+      padding: 10px 16px;
+      margin-right: 4px;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+      font-weight: 600;
+    }
+
+    .tab:hover:not(.active) {
+      background: #353535;
+      transform: scaleY(1.05);
+    }
+
+    .tab .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: white;
+    }
+
+    .new-tab {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 22px;
+      font-weight: 300;
+      padding: 8px 16px;
+      cursor: pointer;
+    }
+
+    .code-container {
+      flex: 1;
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .line-numbers {
+      width: 60px;
+      background: #252525;
+      border-right: 1px solid var(--border);
+      padding: 12px 16px;
+      color: var(--text-muted);
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 13px;
+      text-align: right;
+      user-select: none;
+    }
+
+    .code {
+      flex: 1;
+      padding: 12px 16px;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #D4D4D4;
+      overflow: auto;
+      background: var(--bg-dark);
+    }
+
+    .keyword   { color: #C586C0; }
+    .string    { color: #CE9178; }
+    .comment   { color: #6A9955; }
+    .function  { color: #DCDCAA; }
+    .property  { color: #9CDCFE; }
+    .number    { color: #B5CEA8; }
+    .boolean   { color: #569CD6; }
+
+    /* Toolbar */
+    .toolbar {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 16px;
+      margin: 8px 8px 8px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .toolbar-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      color: var(--accent);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .toolbar-btn:hover {
+      background: var(--accent);
+      color: white;
+      transform: scale(1.05);
+      border-color: var(--accent);
+    }
+
+    .toolbar-btn:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body>
+
+<div class="window">
+
+  <!-- Title Bar -->
+  <div class="titlebar">
+    <div class="title">Flow V4</div>
+    <div class="window-controls">
+      <button class="btn-window">─</button>
+      <button class="btn-window">☐</button>
+      <button class="btn-window close">✕</button>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <div class="main">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="island">
+        <div class="scripts-header">SCRIPTS</div>
+
+        <div class="script-item">
+          <div class="status-dot" style="background:#10A37F"></div>
+          <span>Infinite Yield.lua</span>
+        </div>
+        <div class="script-item">
+          <div class="status-dot" style="background:#CC785C"></div>
+          <span>Orca Hub.lua</span>
+        </div>
+        <div class="script-item">
+          <div class="status-dot" style="background:#FF7B72"></div>
+          <span>Vape V4.lua</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Editor area -->
+    <div class="editor-area">
+
+      <!-- Tabs -->
+      <div class="tab-bar">
+        <div class="tab active">
+          <div class="dot"></div>
+          <span>Swift on top</span>
+        </div>
+        <button class="new-tab">+</button>
+      </div>
+
+      <!-- Code editor -->
+      <div class="code-container">
+        <div class="line-numbers">
+          1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>10<br>11<br>12<br>13<br>14<br>15<br>16<br>17<br>18
+        </div>
+        <pre class="code"><code>
+<span class="keyword">if</span> <span class="property">IY_LOADED</span> <span class="keyword">and not</span> <span class="property">_G</span>.<span class="function">IY_DEBUG</span> == <span class="boolean">true</span> <span class="keyword">then</span>
+    <span class="comment">-- error("Infinite Yield is already running!", 0)</span>
+    <span class="keyword">return</span>
+<span class="keyword">end</span>
+
+<span class="function">pcall</span>(<span class="keyword">function</span>()
+    <span class="function">getgenv</span>().<span class="property">IY_LOADED</span> = <span class="boolean">true</span>
+<span class="keyword">end</span>)
+
+<span class="keyword">local</span> <span class="property">cloneref</span> = <span class="property">cloneref</span> <span class="keyword">or</span> <span class="keyword">function</span>(<span class="property">o</span>) <span class="keyword">return</span> <span class="property">o</span> <span class="keyword">end</span>
+
+<span class="property">COREGUI</span> = <span class="property">cloneref</span>(game:<span class="function">GetService</span>("CoreGui"))
+<span class="property">Players</span> = <span class="property">cloneref</span>(game:<span class="function">GetService</span>("Players"))
+
+<span class="keyword">if</span> <span class="keyword">not</span> game:<span class="function">IsLoaded</span>() <span class="keyword">then</span>
+    <span class="keyword">local</span> <span class="property">notLoaded</span> = <span class="class">Instance</span>.<span class="function">new</span>("Message")
+    <span class="property">notLoaded</span>.<span class="property">Parent</span> = <span class="property">COREGUI</span>
+    <span class="property">notLoaded</span>.<span class="property">Text</span> = "Infinite Yield is waiting for game"
+    game.<span class="property">Loaded</span>:<span class="function">Wait</span>()
+    <span class="property">notLoaded</span>:<span class="function">Destroy</span>()
+<span class="keyword">end</span>
+        </code></pre>
+      </div>
+
+      <!-- Bottom toolbar -->
+      <div class="toolbar">
+        <div style="display:flex; gap:12px;">
+          <button class="toolbar-btn" style="color:#10A37F">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="#10A37F"><path d="M8 5.14v13l11-6.5z"/></svg>
+            Run
+          </button>
+          <button class="toolbar-btn">Save</button>
+          <button class="toolbar-btn">Copy</button>
+        </div>
+        <button class="toolbar-btn">Share</button>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>
